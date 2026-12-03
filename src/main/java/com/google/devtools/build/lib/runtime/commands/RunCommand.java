@@ -828,7 +828,8 @@ public class RunCommand implements BlazeCommand {
 
     ImmutableList<String> testArgs;
     try {
-      testArgs = TestStrategy.getArgs(testAction);
+      // The execution platform's shell may not run on the local machine.
+      testArgs = TestStrategy.getArgs(testAction, /* useExecutionPlatformShell= */ false);
     } catch (ExecException e) {
       throw new RunCommandException(
           reportAndCreateFailureResult(

@@ -189,10 +189,11 @@ public abstract class TestStrategy implements TestActionContext {
    * @return the command line as string list.
    * @throws ExecException if {@link #expandedArgsFromAction} throws
    */
-  public static ImmutableList<String> getArgs(TestRunnerAction testAction)
+  public static ImmutableList<String> getArgs(
+      TestRunnerAction testAction, boolean useExecutionPlatformShell)
       throws ExecException, InterruptedException {
     try {
-      return expandedArgsFromAction(testAction);
+      return expandedArgsFromAction(testAction, useExecutionPlatformShell);
     } catch (CommandLineExpansionException e) {
       throw new UserExecException(
           e,
@@ -213,9 +214,19 @@ public abstract class TestStrategy implements TestActionContext {
    */
   public static ImmutableList<String> expandedArgsFromAction(TestRunnerAction testAction)
       throws CommandLineExpansionException, InterruptedException {
+    return expandedArgsFromAction(testAction, /* useExecutionPlatformShell= */ true);
+  }
+
+  private static ImmutableList<String> expandedArgsFromAction(
+      TestRunnerAction testAction, boolean useExecutionPlatformShell)
+      throws CommandLineExpansionException, InterruptedException {
     List<String> args = new ArrayList<>();
     OS executionOs = testAction.getExecutionSettings().getExecutionOs();
 
+    var testShell = testAction.getTestShell();
+    if (useExecutionPlatformShell && testShell != null) {
+      args.add(testShell.getExecutable().getExecPath().getCallablePathStringForOs(executionOs));
+    }
     Artifact testSetup = testAction.getTestSetupScript();
     args.add(testSetup.getExecPath().getCallablePathStringForOs(executionOs));
 

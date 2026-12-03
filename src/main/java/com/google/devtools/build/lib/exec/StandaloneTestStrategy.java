@@ -140,7 +140,7 @@ public class StandaloneTestStrategy extends TestStrategy {
     Spawn spawn =
         new SimpleSpawn(
             action,
-            getArgs(action),
+            getArgs(action, /* useExecutionPlatformShell= */ true),
             ImmutableMap.copyOf(testEnvironment),
             ImmutableMap.copyOf(executionInfo),
             SpawnInputs.of(action.getInputs()),
@@ -460,16 +460,26 @@ public class StandaloneTestStrategy extends TestStrategy {
    */
   private static Spawn createXmlGeneratingSpawn(
       TestRunnerAction action, ImmutableMap<String, String> testEnv, SpawnResult result) {
-    ImmutableList<String> args =
-        ImmutableList.of(
-            action
-                .getTestXmlGeneratorScript()
-                .getExecPath()
-                .getCallablePathStringForOs(action.getExecutionSettings().getExecutionOs()),
-            action.getTestLog().getExecPathString(),
-            action.getTestXml().getExecPathString(),
-            Integer.toString(result.getWallTimeInMs() / 1000),
-            Integer.toString(result.exitCode()));
+    var args = ImmutableList.<String>builder();
+    var inputs = NestedSetBuilder.<Artifact>stableOrder();
+    var testShell = action.getTestShell();
+    if (testShell != null) {
+      args.add(
+          testShell
+              .getExecutable()
+              .getExecPath()
+              .getCallablePathStringForOs(action.getExecutionSettings().getExecutionOs()));
+      inputs.addTransitive(testShell.getFilesToRun());
+    }
+    args.add(
+        action
+            .getTestXmlGeneratorScript()
+            .getExecPath()
+            .getCallablePathStringForOs(action.getExecutionSettings().getExecutionOs()),
+        action.getTestLog().getExecPathString(),
+        action.getTestXml().getExecPathString(),
+        Integer.toString(result.getWallTimeInMs() / 1000),
+        Integer.toString(result.exitCode()));
     ImmutableMap.Builder<String, String> envBuilder = ImmutableMap.builder();
     // "PATH" and "TEST_BINARY" are also required, they should always be set in testEnv.
     Preconditions.checkArgument(testEnv.containsKey("PATH"));
@@ -483,14 +493,13 @@ public class StandaloneTestStrategy extends TestStrategy {
     }
     return new SimpleSpawn(
         action,
-        args,
+        args.build(),
         envBuilder.buildOrThrow(),
         // Pass the execution info of the action which is identical to the supported tags set on
         // the test target. In particular, this does not set the test timeout on the spawn.
         action.getExecutionInfo(),
         SpawnInputs.of(
-            NestedSetBuilder.create(
-                Order.STABLE_ORDER, action.getTestXmlGeneratorScript(), action.getTestLog())),
+            inputs.add(action.getTestXmlGeneratorScript()).add(action.getTestLog()).build()),
         /* tools= */ NestedSetBuilder.emptySet(Order.STABLE_ORDER),
         /* outputs= */ ImmutableSet.of(action.getTestXml()),
         /* mandatoryOutputs= */ null,
