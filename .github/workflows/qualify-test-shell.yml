@@ -1,0 +1,13 @@
+name: Test declared POSIX test shell
+on:
+  push:
+    branches: [qualify-test-runtime-tools]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: bazel test --jobs=3 --test_output=errors --test_filter=test_declared_shell_for_setup_and_xml //src/test/shell/bazel:bazel_test_test
