@@ -21,6 +21,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.devtools.build.lib.cmdline.Label;
 import java.util.Optional;
+import net.starlark.java.annot.StarlarkBuiltin;
 import net.starlark.java.eval.StarlarkCallable;
 import net.starlark.java.eval.StarlarkValue;
 import net.starlark.java.syntax.Location;
@@ -34,6 +35,7 @@ import net.starlark.java.syntax.Location;
  *     before being used in a MODULE.bazel file, the output of this function may differ from the
  *     corresponding ModuleExtensionUsage#getExtensionBzlFile and ModuleExtensionId#getBzlFileLabel.
  */
+@StarlarkBuiltin(name = "ModuleExtension", documented = false)
 public record ModuleExtension(
     StarlarkCallable implementation,
     ImmutableMap<String, TagClass> tagClasses,

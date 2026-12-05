@@ -44,6 +44,7 @@ import com.google.devtools.build.lib.bazel.bzlmod.BazelModTidyFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.BazelModuleInspectorFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.BazelModuleResolutionFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.LocalPathRepoSpecs;
+import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtension;
 import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtensionContext;
 import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtensionMetadata;
 import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtensionRepoMappingEntriesFunction;
@@ -286,7 +287,9 @@ public class BazelRepositoryModule extends BlazeModule {
         .addBzlTypeConstructor(
             "extension_metadata", CallUtils.wrapStarlarkBuiltinAutoType(ModuleExtensionMetadata.class))
         .addBzlTypeConstructor(
-            "repo_metadata", CallUtils.wrapStarlarkBuiltinAutoType(RepoMetadata.class));
+            "repo_metadata", CallUtils.wrapStarlarkBuiltinAutoType(RepoMetadata.class))
+        .addBzlTypeConstructor(
+            "ModuleExtension", CallUtils.wrapStarlarkBuiltinAutoType(ModuleExtension.class));
   }
 
   @Override

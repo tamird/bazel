@@ -195,7 +195,7 @@ instantiate and return a repository rule. Created by \
   }
 
   @Override
-  public Object moduleExtension(
+  public ModuleExtension moduleExtension(
       StarlarkCallable implementation,
       Dict<?, ?> tagClasses, // Dict<String, TagClass>
       Object doc, // <String> or Starlark.NONE
