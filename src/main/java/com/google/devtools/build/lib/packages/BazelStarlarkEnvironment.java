@@ -104,6 +104,9 @@ public final class BazelStarlarkEnvironment {
    */
   private final ImmutableMap<String, Object> uninjectedModuleBzlEnv;
 
+  /** The uninjected environment for type-checked MODULE-loaded bzl files. */
+  private final ImmutableMap<String, Object> uninjectedModuleBzlEnvWithExtraTypeConstructors;
+
   /** The top-level predeclared symbols for a bzl module in the {@code @_builtins} pseudo-repo. */
   private final ImmutableMap<String, Object> builtinsBzlEnv;
 
@@ -164,6 +167,8 @@ public final class BazelStarlarkEnvironment {
         bzlEnvWithExtraTypeConstructors(this.uninjectedBuildBzlEnv, starlarkGlobals);
     this.uninjectedModuleBzlEnv =
         createUninjectedBzlEnv(bzlToplevelsWithoutNative, uninjectedModuleBzlNativeBindings);
+    this.uninjectedModuleBzlEnvWithExtraTypeConstructors =
+        bzlEnvWithExtraTypeConstructors(this.uninjectedModuleBzlEnv, starlarkGlobals);
     this.builtinsBzlEnv =
         createBuiltinsBzlEnv(
             starlarkGlobals,
@@ -241,6 +246,10 @@ public final class BazelStarlarkEnvironment {
    */
   public ImmutableMap<String, Object> getUninjectedModuleBzlEnv() {
     return uninjectedModuleBzlEnv;
+  }
+
+  public ImmutableMap<String, Object> getUninjectedModuleBzlEnvWithExtraTypeConstructors() {
+    return uninjectedModuleBzlEnvWithExtraTypeConstructors;
   }
 
   /**

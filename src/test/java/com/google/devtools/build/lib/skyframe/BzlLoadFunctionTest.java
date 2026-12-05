@@ -1091,6 +1091,33 @@ public class BzlLoadFunctionTest extends BuildViewTestCase {
   }
 
   @Test
+  public void testBzlmodLoadsExtraTypeConstructors() throws Exception {
+    scratch.file(
+        "tools/builtins_staging/exports.bzl",
+        "exported_toplevels = {}",
+        "exported_rules = {}",
+        "exported_to_java = {}");
+    scratch.file("pkg/BUILD");
+    scratch.file(
+        "pkg/types.bzl",
+        "def _check(context: Ctx) -> None:",
+        "    pass",
+        "marker = 1");
+    SkyKey moduleKey = BzlLoadValue.keyForBzlmod(Label.parseCanonical("//pkg:types.bzl"));
+
+    for (String builtinsPath : ImmutableList.of("tools/builtins_staging", "")) {
+      setBuildLanguageOptions(
+          "--experimental_starlark_type_syntax",
+          "--experimental_starlark_static_type_checking",
+          "--experimental_builtins_bzl_path=" + builtinsPath);
+      EvaluationResult<BzlLoadValue> result = get(moduleKey);
+      assertThatEvaluationResult(result).hasNoError();
+      assertThat(result.get(moduleKey).getModule().getGlobals())
+          .containsEntry("marker", StarlarkInt.of(1));
+    }
+  }
+
+  @Test
   public void testBuiltinsInjectionFailure() throws Exception {
     setBuildLanguageOptions("--experimental_builtins_bzl_path=tools/builtins_staging");
     scratch.file(
