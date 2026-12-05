@@ -27,7 +27,9 @@ import com.google.devtools.build.lib.skyframe.config.BuildConfigurationKey;
 import java.util.Comparator;
 import javax.annotation.Nullable;
 import net.starlark.java.eval.Dict;
+import net.starlark.java.eval.StarlarkSemantics;
 import net.starlark.java.eval.Structure;
+import net.starlark.java.syntax.StarlarkType;
 
 /**
  * A {@link ConfiguredTarget} is conceptually a {@link TransitiveInfoCollection} coupled with the
@@ -82,6 +84,11 @@ public interface ConfiguredTarget extends TransitiveInfoCollection, Structure, C
   @Nullable
   default BuildConfigurationKey getConfigurationKey() {
     return getLookupKey().getConfigurationKey();
+  }
+
+  @Override
+  default StarlarkType getStarlarkType(StarlarkSemantics semantics) {
+    return new ConfiguredTargetType(Structure.super.getStarlarkType(semantics));
   }
 
   /** Returns keys for a legacy Starlark provider. */

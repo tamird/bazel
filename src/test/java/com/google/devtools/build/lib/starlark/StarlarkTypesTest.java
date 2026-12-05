@@ -668,6 +668,67 @@ public class StarlarkTypesTest extends BuildViewTestCase {
   }
 
   @Test
+  public void configuredTargetsRetainNominalAndStructuralTypes() throws Exception {
+    setBuildLanguageOptions(
+        "--experimental_starlark_type_syntax",
+        "--noexperimental_starlark_static_type_checking",
+        "--experimental_starlark_dynamic_type_checking");
+    scratch.file(
+        "test/defs.bzl",
+        """
+        def _nominal(dep: Target):
+            pass
+
+        def _nominal_sequence(deps: Sequence[Target]):
+            pass
+
+        def _structural(dep: struct[{"label": Label}]):
+            pass
+
+        def _leaf(ctx):
+            return []
+
+        leaf = rule(implementation = _leaf)
+
+        def _check(ctx):
+            if not ctx.attr.copy:
+                _nominal_sequence(ctx.attr.deps)
+            for dep in ctx.attr.deps:
+                _structural(dep)
+                if ctx.attr.copy:
+                    dep = struct(**{name: getattr(dep, name) for name in dir(dep)})
+                _nominal(dep)
+            return []
+
+        check = rule(
+            implementation = _check,
+            attrs = {
+                "deps": attr.label_list(allow_files = True),
+                "copy": attr.bool(),
+            },
+        )
+        """);
+    scratch.file(
+        "test/BUILD",
+        """
+        load(":defs.bzl", "check", "leaf")
+        exports_files(["input.txt"])
+        leaf(name = "leaf")
+        check(name = "real", deps = [":leaf", ":input.txt"])
+        check(name = "copy", deps = [":leaf"], copy = True)
+        """);
+    scratch.file("test/input.txt");
+
+    assertThat(getConfiguredTarget("//test:real")).isNotNull();
+    assertNoEvents();
+
+    reporter.removeHandler(failFastHandler);
+    assertThat(getConfiguredTarget("//test:copy")).isNull();
+    assertContainsEvent("parameter 'dep' got value of type 'struct[");
+    assertContainsEvent("want 'Target'");
+  }
+
+  @Test
   public void select_basicUsage() throws Exception {
     setBuildLanguageOptions(
         "--experimental_starlark_type_syntax", "--experimental_starlark_static_type_checking");

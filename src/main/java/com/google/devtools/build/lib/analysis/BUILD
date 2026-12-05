@@ -604,7 +604,10 @@ java_library(
 
 java_library(
     name = "configured_target",
-    srcs = ["ConfiguredTarget.java"],
+    srcs = [
+        "ConfiguredTarget.java",
+        "ConfiguredTargetType.java",
+    ],
     deps = [
         ":transitive_info_collection",
         "//src/main/java/com/google/devtools/build/lib/actions:action_lookup_key",
@@ -613,7 +616,10 @@ java_library(
         "//src/main/java/com/google/devtools/build/lib/query2/common:cquery-node",
         "//src/main/java/com/google/devtools/build/lib/skyframe:configured_target_key",
         "//src/main/java/com/google/devtools/build/lib/skyframe/config",
+        "//src/main/java/com/google/devtools/build/lib/starlarkbuildapi/core",
         "//src/main/java/net/starlark/java/eval",
+        "//src/main/java/net/starlark/java/syntax",
+        "//third_party/java/guava:base",
         "//third_party/java/guava:collect",
         "//third_party/java/jsr305_annotations",
     ],
