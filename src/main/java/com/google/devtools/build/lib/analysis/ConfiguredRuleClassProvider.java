@@ -76,6 +76,7 @@ import java.util.zip.ZipInputStream;
 import javax.annotation.Nullable;
 import net.starlark.java.annot.StarlarkAnnotations;
 import net.starlark.java.annot.StarlarkBuiltin;
+import net.starlark.java.eval.TypeConstructorValue;
 
 /**
  * Knows about every rule Blaze supports and the associated configuration options.
@@ -159,6 +160,8 @@ public /*final*/ class ConfiguredRuleClassProvider
         OptionsDiffPredicate.ALWAYS_INVALIDATE;
     private PrerequisiteValidator prerequisiteValidator;
     private final ImmutableMap.Builder<String, Object> buildFileToplevels = ImmutableMap.builder();
+    private final ImmutableMap.Builder<String, TypeConstructorValue> bzlTypeConstructors =
+        ImmutableMap.builder();
     private final ImmutableList.Builder<Bootstrap> starlarkBootstraps = ImmutableList.builder();
     private final ImmutableMap.Builder<String, Object> starlarkAccessibleTopLevels =
         ImmutableMap.builder();
@@ -313,6 +316,13 @@ public /*final*/ class ConfiguredRuleClassProvider
     @CanIgnoreReturnValue
     public Builder addStarlarkBootstrap(Bootstrap bootstrap) {
       this.starlarkBootstraps.add(bootstrap);
+      return this;
+    }
+
+    /** Registers an extra type constructor for .bzl files with type checking enabled. */
+    @CanIgnoreReturnValue
+    public Builder addBzlTypeConstructor(String name, TypeConstructorValue constructor) {
+      bzlTypeConstructors.put(name, constructor);
       return this;
     }
 
@@ -558,6 +568,7 @@ public /*final*/ class ConfiguredRuleClassProvider
           prerequisiteValidator,
           buildFileToplevels.buildOrThrow(),
           starlarkAccessibleTopLevels.buildOrThrow(),
+          bzlTypeConstructors.buildOrThrow(),
           starlarkBuiltinsInternals.buildOrThrow(),
           starlarkBootstraps.build(),
           ImmutableSet.copyOf(reservedActionMnemonics),
@@ -664,6 +675,7 @@ public /*final*/ class ConfiguredRuleClassProvider
       PrerequisiteValidator prerequisiteValidator,
       ImmutableMap<String, Object> buildFileToplevels,
       ImmutableMap<String, Object> starlarkAccessibleTopLevels,
+      ImmutableMap<String, TypeConstructorValue> bzlTypeConstructors,
       ImmutableMap<String, Object> starlarkBuiltinsInternals,
       ImmutableList<Bootstrap> starlarkBootstraps,
       ImmutableSet<String> reservedActionMnemonics,
@@ -702,6 +714,7 @@ public /*final*/ class ConfiguredRuleClassProvider
             /* ruleFunctions= */ RuleFactory.buildRuleFunctions(ruleClassMap),
             buildFileToplevels,
             registeredBzlToplevels,
+            bzlTypeConstructors,
             /* builtinsInternals= */ starlarkBuiltinsInternals);
   }
 

@@ -440,19 +440,26 @@ class BazelModuleTest(test_base.TestBase):
     ])
     self.ScratchFile('BUILD')
     self.ScratchFile('ext.bzl', [
-        'def _no_op_impl(ctx):',
+        'def _no_op_impl(ctx: repository_ctx) -> repo_metadata:',
         '  ctx.file("BUILD", "filegroup(name=\\"no_op\\")")',
+        '  return ctx.repo_metadata(reproducible=True)',
         'no_op = repository_rule(_no_op_impl)',
-        'def _data_ext_impl(ctx):',
+        'def _data_ext_impl(ctx: module_ctx) -> extension_metadata:',
         '  if not ctx.download(url="%s", output="data.txt").success:' %
         data_url,
         '    fail("download failed")',
         '  if ctx.read("data.txt").strip() != "some data":',
         '    fail("unexpected downloaded content: %s" % ctx.read("data.txt").strip())',
         '  no_op(name="no_op")',
-        'data_ext = module_extension(_data_ext_impl)',
+        '  return ctx.extension_metadata(reproducible=True)',
+        'data_ext: ModuleExtension = module_extension(_data_ext_impl)',
     ])
-    self.RunBazel(['build', '@no_op//:no_op'])
+    self.RunBazel([
+        'build',
+        '--experimental_starlark_type_syntax',
+        '--experimental_starlark_static_type_checking',
+        '@no_op//:no_op',
+    ])
 
   def testNoRestart(self):
     self.ScratchFile(

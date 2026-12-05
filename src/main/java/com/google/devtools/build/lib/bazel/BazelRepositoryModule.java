@@ -44,6 +44,9 @@ import com.google.devtools.build.lib.bazel.bzlmod.BazelModTidyFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.BazelModuleInspectorFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.BazelModuleResolutionFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.LocalPathRepoSpecs;
+import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtension;
+import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtensionContext;
+import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtensionMetadata;
 import com.google.devtools.build.lib.bazel.bzlmod.ModuleExtensionRepoMappingEntriesFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.ModuleFileFunction;
 import com.google.devtools.build.lib.bazel.bzlmod.ModuleOverride;
@@ -75,6 +78,8 @@ import com.google.devtools.build.lib.bazel.repository.cache.RepositoryCache;
 import com.google.devtools.build.lib.bazel.repository.downloader.DownloadManager;
 import com.google.devtools.build.lib.bazel.repository.downloader.UrlRewriter;
 import com.google.devtools.build.lib.bazel.repository.downloader.UrlRewriterParseException;
+import com.google.devtools.build.lib.bazel.repository.starlark.RepoMetadata;
+import com.google.devtools.build.lib.bazel.repository.starlark.StarlarkRepositoryContext;
 import com.google.devtools.build.lib.bazel.repository.starlark.StarlarkRepositoryModule;
 import com.google.devtools.build.lib.clock.Clock;
 import com.google.devtools.build.lib.cmdline.LabelConstants;
@@ -123,6 +128,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
+import net.starlark.java.eval.CallUtils;
 
 /** Adds support for fetching external code. */
 public class BazelRepositoryModule extends BlazeModule {
@@ -273,6 +279,19 @@ public class BazelRepositoryModule extends BlazeModule {
   @Override
   public void initializeRuleClasses(ConfiguredRuleClassProvider.Builder builder) {
     builder.addStarlarkBootstrap(new RepositoryBootstrap(new StarlarkRepositoryModule()));
+    builder
+        .addBzlTypeConstructor(
+            "module_ctx", CallUtils.wrapStarlarkBuiltinAutoType(ModuleExtensionContext.class))
+        .addBzlTypeConstructor(
+            "repository_ctx",
+            CallUtils.wrapStarlarkBuiltinAutoType(StarlarkRepositoryContext.class))
+        .addBzlTypeConstructor(
+            "extension_metadata",
+            CallUtils.wrapStarlarkBuiltinAutoType(ModuleExtensionMetadata.class))
+        .addBzlTypeConstructor(
+            "repo_metadata", CallUtils.wrapStarlarkBuiltinAutoType(RepoMetadata.class))
+        .addBzlTypeConstructor(
+            "ModuleExtension", CallUtils.wrapStarlarkBuiltinAutoType(ModuleExtension.class));
   }
 
   @Override

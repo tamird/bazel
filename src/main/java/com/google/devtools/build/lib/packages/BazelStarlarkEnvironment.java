@@ -29,6 +29,7 @@ import javax.annotation.Nullable;
 import net.starlark.java.eval.GuardedValue;
 import net.starlark.java.eval.Starlark;
 import net.starlark.java.eval.Structure;
+import net.starlark.java.eval.TypeConstructorValue;
 
 // TODO(adonovan): move skyframe.PackageFunction into lib.packages so we needn't expose this and
 // the other env-building functions.
@@ -104,6 +105,8 @@ public final class BazelStarlarkEnvironment {
    */
   private final ImmutableMap<String, Object> uninjectedModuleBzlEnv;
 
+  private final ImmutableMap<String, Object> extraTypeConstructors;
+
   /** The uninjected environment for type-checked MODULE-loaded bzl files. */
   private final ImmutableMap<String, Object> uninjectedModuleBzlEnvWithExtraTypeConstructors;
 
@@ -134,6 +137,7 @@ public final class BazelStarlarkEnvironment {
    *     also added to the {@code native} object. Does not include rules.
    * @param registeredBzlToplevels a map of additional (i.e., registered with the rule class
    *     provider) top-level symbols for .bzl files, prior to builtins injection
+   * @param registeredBzlTypeConstructors extra type constructors contributed by Bazel modules
    * @param builtinsInternals a set of symbols to be made available to {@code @_builtins} .bzls
    *     under the {@code _builtins.internal} object. These symbols are not exposed to user .bzl
    *     code and do not constitute a public or stable API if not exposed through another means.
@@ -144,11 +148,17 @@ public final class BazelStarlarkEnvironment {
       ImmutableMap<String, ?> ruleFunctions,
       ImmutableMap<String, Object> registeredBuildFileToplevels,
       ImmutableMap<String, Object> registeredBzlToplevels,
+      ImmutableMap<String, TypeConstructorValue> registeredBzlTypeConstructors,
       ImmutableMap<String, Object> builtinsInternals) {
 
     this.starlarkGlobals = starlarkGlobals;
     this.ruleFunctions = ruleFunctions;
     this.registeredBzlToplevels = registeredBzlToplevels;
+    this.extraTypeConstructors =
+        ImmutableMap.<String, Object>builder()
+            .putAll(starlarkGlobals.getBzlExtraTypeConstructorToplevels())
+            .putAll(registeredBzlTypeConstructors)
+            .buildOrThrow();
 
     this.bzlToplevelsWithoutNative =
         createBzlToplevelsWithoutNative(starlarkGlobals, registeredBzlToplevels);
@@ -164,11 +174,11 @@ public final class BazelStarlarkEnvironment {
     this.uninjectedBuildBzlEnv =
         createUninjectedBzlEnv(bzlToplevelsWithoutNative, uninjectedBuildBzlNativeBindings);
     this.uninjectedBuildBzlEnvWithExtraTypeConstructors =
-        bzlEnvWithExtraTypeConstructors(this.uninjectedBuildBzlEnv, starlarkGlobals);
+        bzlEnvWithExtraTypeConstructors(this.uninjectedBuildBzlEnv);
     this.uninjectedModuleBzlEnv =
         createUninjectedBzlEnv(bzlToplevelsWithoutNative, uninjectedModuleBzlNativeBindings);
     this.uninjectedModuleBzlEnvWithExtraTypeConstructors =
-        bzlEnvWithExtraTypeConstructors(this.uninjectedModuleBzlEnv, starlarkGlobals);
+        bzlEnvWithExtraTypeConstructors(this.uninjectedModuleBzlEnv);
     this.builtinsBzlEnv =
         createBuiltinsBzlEnv(
             starlarkGlobals,
@@ -176,7 +186,7 @@ public final class BazelStarlarkEnvironment {
             uninjectedBuildBzlNativeBindings,
             uninjectedBuildBzlEnv);
     this.builtinsBzlEnvWithExtraTypeConstructors =
-        bzlEnvWithExtraTypeConstructors(this.builtinsBzlEnv, starlarkGlobals);
+        bzlEnvWithExtraTypeConstructors(this.builtinsBzlEnv);
     this.uninjectedBuildEnv =
         createUninjectedBuildEnv(starlarkGlobals, ruleFunctions, registeredBuildFileToplevels);
     this.moduleBazelEnv = starlarkGlobals.getModuleToplevels();
@@ -493,15 +503,9 @@ public final class BazelStarlarkEnvironment {
    */
   public ImmutableMap<String, Object> bzlEnvWithExtraTypeConstructors(
       Map<String, Object> envWithoutExtraTypeConstructors) {
-    return bzlEnvWithExtraTypeConstructors(envWithoutExtraTypeConstructors, starlarkGlobals);
-  }
-
-  private static ImmutableMap<String, Object> bzlEnvWithExtraTypeConstructors(
-      Map<String, Object> envWithoutExtraTypeConstructors, StarlarkGlobals starlarkGlobals) {
     SequencedMap<String, Object> env = new LinkedHashMap<>(envWithoutExtraTypeConstructors);
 
-    for (Map.Entry<String, Object> entry :
-        starlarkGlobals.getBzlExtraTypeConstructorToplevels().entrySet()) {
+    for (Map.Entry<String, Object> entry : extraTypeConstructors.entrySet()) {
       String key = entry.getKey();
       @Nullable Object prevValue = env.get(key);
       checkState(
